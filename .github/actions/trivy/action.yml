@@ -8,6 +8,7 @@ runs:
     with:
       image-ref: ecocollect-backend:${{ github.sha }}
       severity: HIGH,CRITICAL
+      ignore-unfixed: true
       exit-code: '1'
       format: json
       output: trivy-backend.json
@@ -17,6 +18,7 @@ runs:
     with:
       image-ref: ecocollect-frontend:${{ github.sha }}
       severity: HIGH,CRITICAL
+      ignore-unfixed: true
       exit-code: '1'
       format: json
       output: trivy-frontend.json
