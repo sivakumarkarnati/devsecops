@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-test -n "$KUBE_CONFIG"
+if [[ -z "${KUBE_CONFIG:-}" ]]; then
+  echo "ERROR: KUBE_CONFIG secret is not configured in GitHub Actions." >&2
+  echo "Add the complete kubeconfig contents as repository secret KUBE_CONFIG." >&2
+  exit 1
+fi
 umask 077
 mkdir -p ~/.kube
 printf '%s' "$KUBE_CONFIG" > ~/.kube/config

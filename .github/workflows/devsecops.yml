@@ -80,9 +80,9 @@ jobs:
       run: bash devsecops/kubernetes.sh
     - name: Monitor rollout
       run: bash devsecops/monitoring.sh
-'on':
+on:
   push:
     branches:
-    - main
-  pull_request: null
-  workflow_dispatch: null
+      - main
+  pull_request:
+  workflow_dispatch:
