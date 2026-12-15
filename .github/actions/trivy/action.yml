@@ -1,0 +1,22 @@
+name: Trivy image security gates
+description: Scan both application images
+runs:
+  using: composite
+  steps:
+  - name: Trivy backend gate
+    uses: aquasecurity/trivy-action@0.30.0
+    with:
+      image-ref: ecocollect-backend:${{ github.sha }}
+      severity: HIGH,CRITICAL
+      exit-code: '1'
+      format: json
+      output: trivy-backend.json
+  - name: Trivy frontend gate
+    if: always()
+    uses: aquasecurity/trivy-action@0.30.0
+    with:
+      image-ref: ecocollect-frontend:${{ github.sha }}
+      severity: HIGH,CRITICAL
+      exit-code: '1'
+      format: json
+      output: trivy-frontend.json

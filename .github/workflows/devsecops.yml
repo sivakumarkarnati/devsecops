@@ -1,0 +1,87 @@
+name: EcoCollect DevSecOps
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - name: Install backend CI dependencies
+      run: pip install -r backend/requirements-ci.txt
+    - name: Create reports directory
+      run: mkdir -p reports
+    - name: Backend tests
+      env:
+        PYTHONPATH: backend
+      run: bash devsecops/pytest.sh
+    - name: Frontend build
+      run: bash devsecops/frontend-build.sh
+    - name: Bandit gate
+      if: always()
+      run: bash devsecops/bandit.sh
+    - name: pip-audit gate
+      if: always()
+      run: bash devsecops/pip-audit.sh
+    - name: Safety gate
+      if: always()
+      env:
+        SAFETY_API_KEY: ${{ secrets.SAFETY_API_KEY }}
+      run: bash devsecops/safety.sh
+    - name: SonarQube quality gate
+      uses: SonarSource/sonarqube-scan-action@v5
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: quality-security-reports
+        path: reports/
+  containers:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+    - uses: actions/checkout@v4
+    - name: Build images
+      run: bash devsecops/docker.sh
+    - name: Trivy security gates
+      uses: ./.github/actions/trivy
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: container-security-reports
+        path: trivy-*.json
+    - name: Publish approved images
+      if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: bash devsecops/registry.sh
+  deploy:
+    needs: containers
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+    - uses: actions/checkout@v4
+    - uses: azure/setup-kubectl@v4
+    - name: Deploy approved images
+      env:
+        KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+      run: bash devsecops/kubernetes.sh
+    - name: Monitor rollout
+      run: bash devsecops/monitoring.sh
+'on':
+  push:
+    branches:
+    - main
+  pull_request: null
+  workflow_dispatch: null
