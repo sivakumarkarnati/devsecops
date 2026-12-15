@@ -2,5 +2,5 @@ Flask>=3.1,<4
 Flask-SQLAlchemy>=3.1,<4
 Flask-JWT-Extended>=4.7,<5
 psycopg[binary]>=3.2,<4
-Pillow>=11,<13
+Pillow>=13,<14
 gunicorn>=23,<24
