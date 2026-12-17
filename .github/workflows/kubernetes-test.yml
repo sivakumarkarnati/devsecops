@@ -1,0 +1,29 @@
+name: Kubernetes Connectivity Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  kubernetes-test:
+    runs-on: [self-hosted, Windows, X64]
+
+    steps:
+      - name: Check runner account
+        shell: powershell
+        run: whoami
+
+      - name: Check Kubernetes installation
+        shell: powershell
+        run: kubectl version --client
+
+      - name: Check Kubernetes context
+        shell: powershell
+        run: kubectl config get-contexts
+
+      - name: Check Kubernetes nodes
+        shell: powershell
+        run: kubectl get nodes
+
+      - name: Check Kubernetes pods
+        shell: powershell
+        run: kubectl get pods -A
