@@ -5,7 +5,7 @@ on:
 
 jobs:
   kubernetes-test:
-    runs-on: windows-latest
+    runs-on: [self-hosted, Windows, X64]
 
     steps:
       - name: Check runner account
