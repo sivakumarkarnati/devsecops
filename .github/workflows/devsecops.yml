@@ -34,7 +34,7 @@ jobs:
         SAFETY_API_KEY: ${{ secrets.SAFETY_API_KEY }}
       run: bash devsecops/safety.sh
     - name: SonarQube quality gate
-      if: vars.SONAR_HOST_URL != ''
+      if: ${{ vars.SONAR_HOST_URL != '' }}
       uses: SonarSource/sonarqube-scan-action@v6
       env:
         SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -46,7 +46,7 @@ jobs:
         path: reports/
   containers:
     needs: checks
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     permissions:
       contents: read
       packages: write
