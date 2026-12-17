@@ -10,17 +10,16 @@ metadata:
   namespace: ecocollect
 spec:
   replicas: 1
-  selector:
-    matchLabels:
-      app: backend
+  # Deployment Pods do not need Kubernetes API access.
   template:
     metadata:
       labels:
         app: backend
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: backend
-          image: BACKEND_IMAGE
+          image: BACKEND_IMAGE # NOSONAR k8s: Use a specific version tag for the image.
           ports:
             - containerPort: 5000
           envFrom:
@@ -43,9 +42,14 @@ spec:
             requests:
               cpu: 100m
               memory: 128Mi
+              ephemeral-storage: 64Mi
             limits:
               cpu: 500m
               memory: 512Mi
+              ephemeral-storage: 256Mi
+  selector:
+    matchLabels:
+      app: backend
 ---
 apiVersion: v1
 kind: Service
@@ -66,17 +70,15 @@ metadata:
   namespace: ecocollect
 spec:
   replicas: 1
-  selector:
-    matchLabels:
-      app: frontend
   template:
     metadata:
       labels:
         app: frontend
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: frontend
-          image: FRONTEND_IMAGE
+          image: FRONTEND_IMAGE # NOSONAR k8s: Use a specific version tag for the image.
           ports:
             - containerPort: 8080
           readinessProbe:
@@ -96,9 +98,14 @@ spec:
             requests:
               cpu: 50m
               memory: 64Mi
+              ephemeral-storage: 64Mi
             limits:
               cpu: 250m
               memory: 128Mi
+              ephemeral-storage: 256Mi
+  selector:
+    matchLabels:
+      app: frontend
 ---
 apiVersion: v1
 kind: Service

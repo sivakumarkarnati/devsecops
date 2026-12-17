@@ -30,6 +30,8 @@ def client():
     yield app.test_client()
     with app.app_context():
         db.drop_all()
+        db.session.remove()
+        db.engine.dispose()
 
 
 def auth(client, role):
