@@ -193,7 +193,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
-        run: bash devsecops/kubernetes.sh
+        run: ./devsecops/kubernetes.sh
 
       - name: 8-9. Running application, monitoring and logs
         run: bash devsecops/monitoring.sh
