@@ -168,3 +168,40 @@ def test_location_rules(client):
     assert client.post(loc, headers=partner, json={'lat': 999, 'lng': 77.6}).status_code == 400
     assert client.post(loc, headers=partner, json={'lat': 'x'}).status_code == 400
     assert client.post(loc, headers=citizen, json={'lat': 1, 'lng': 1}).status_code == 403
+
+
+def test_admin_management_routes(client):
+    admin = auth(client, 'admin')
+    users = '/api/admin/users'
+    centres = '/api/admin/centres'
+    categories = '/api/admin/categories'
+
+    assert client.get(users, headers=admin).status_code == 200
+    assert client.post(users, headers=admin, json={'role': 'citizen'}).status_code == 400
+    staff = {
+        'name': 'New Partner',
+        'email': 'new-partner@example.test',
+        'password': 'partner-password-123',
+        'role': 'partner',
+        'verified': True,
+    }
+    assert client.post(users, headers=admin, json=staff).status_code == 200
+    assert client.post(users, headers=admin, json=staff).status_code == 409
+
+    assert client.post(centres, headers=admin, json={'name': 'Missing address'}).status_code == 400
+    assert client.post(centres, headers=admin, json={
+        'name': 'Verified centre', 'address': '1 Test Road', 'verified': True,
+    }).status_code == 200
+
+    assert client.post(categories, headers=admin, json={'name': '', 'price': 1, 'points': 1}).status_code == 400
+    assert client.post(categories, headers=admin, json={
+        'name': 'Glass', 'price': 10, 'points': 5,
+    }).status_code == 200
+    assert client.post(categories, headers=admin, json={
+        'name': 'Glass', 'price': 12, 'points': 6,
+    }).status_code == 200
+
+    assert client.get('/api/admin/unknown', headers=admin).status_code == 404
+    report = client.get('/api/admin/report', headers=admin)
+    assert report.status_code == 200
+    assert report.mimetype == 'text/csv'
