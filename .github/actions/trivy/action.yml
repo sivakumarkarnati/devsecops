@@ -4,7 +4,7 @@ runs:
   using: composite
   steps:
     - name: Trivy backend gate
-      uses: aquasecurity/trivy-action@0.30.0
+      uses: aquasecurity/trivy-action@v0.36.0
       with:
         image-ref: ecocollect-backend:${{ github.sha }}
         severity: HIGH,CRITICAL
@@ -14,7 +14,7 @@ runs:
         output: trivy-backend.json
     - name: Trivy frontend gate
       if: always()
-      uses: aquasecurity/trivy-action@0.30.0
+      uses: aquasecurity/trivy-action@v0.36.0
       with:
         image-ref: ecocollect-frontend:${{ github.sha }}
         severity: HIGH,CRITICAL
