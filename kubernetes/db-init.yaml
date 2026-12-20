@@ -1,0 +1,23 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-init
+  namespace: ecocollect
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: db-init
+          image: BACKEND_IMAGE
+          command: ["flask", "--app", "app", "init-db"]
+          envFrom:
+            - secretRef:
+                name: ecocollect-secrets
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
