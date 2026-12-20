@@ -66,9 +66,7 @@ jobs:
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@v6
         with:
-          args: >
-            -Dsonar.organization=sivakumarkarnati
-            -Dsonar.projectKey=sivakumarkarnati_devsecops
+          args: "-Dsonar.organization=sivakumarkarnati -Dsonar.projectKey=sivakumarkarnati_devsecops"
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
