@@ -63,7 +63,8 @@ jobs:
         run: |
           test -n "$SONAR_TOKEN" || { echo "::error::Secret SONAR_TOKEN is not configured"; exit 1; }
           test -n "$SONAR_HOST_URL" || { echo "::error::Variable SONAR_HOST_URL is not configured"; exit 1; }
-      - uses: SonarSource/sonarqube-scan-action@v5
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v6
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
