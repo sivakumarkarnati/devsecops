@@ -18,6 +18,7 @@ spec:
       labels:
         app: backend
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: backend
           image: BACKEND_IMAGE
@@ -43,9 +44,11 @@ spec:
             requests:
               cpu: 100m
               memory: 128Mi
+              ephemeral-storage: 256Mi
             limits:
               cpu: 500m
               memory: 512Mi
+              ephemeral-storage: 1Gi
 ---
 apiVersion: v1
 kind: Service
@@ -74,6 +77,7 @@ spec:
       labels:
         app: frontend
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: frontend
           image: FRONTEND_IMAGE
@@ -96,9 +100,11 @@ spec:
             requests:
               cpu: 50m
               memory: 64Mi
+              ephemeral-storage: 128Mi
             limits:
               cpu: 250m
               memory: 128Mi
+              ephemeral-storage: 512Mi
 ---
 apiVersion: v1
 kind: Service
