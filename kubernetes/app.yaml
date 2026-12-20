@@ -21,7 +21,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: backend
-          image: BACKEND_IMAGE
+          image: BACKEND_IMAGE:1.0.0
           ports:
             - containerPort: 5000
           envFrom:
@@ -80,7 +80,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: frontend
-          image: FRONTEND_IMAGE
+          image: FRONTEND_IMAGE:1.0.0
           ports:
             - containerPort: 8080
           readinessProbe:

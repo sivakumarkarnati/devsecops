@@ -12,7 +12,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: db-init
-          image: BACKEND_IMAGE
+          image: BACKEND_IMAGE:1.0.0
           command: ["flask", "--app", "app", "init-db"]
           envFrom:
             - secretRef:
