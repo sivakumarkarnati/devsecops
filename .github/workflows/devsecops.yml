@@ -171,12 +171,6 @@ jobs:
           name: container-security-reports
           path: trivy-*.json
           if-no-files-found: ignore
-      - name: Publish approved images to GHCR
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash devsecops/registry.sh
-
   # ===================== Deployment and Operations =====================
   deploy:
     name: "7-9. Kubernetes Deploy, Run and Monitor"
