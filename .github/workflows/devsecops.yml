@@ -172,23 +172,31 @@ jobs:
           path: trivy-*.json
           if-no-files-found: ignore
   # ===================== Deployment and Operations =====================
+
   deploy:
     name: "7-9. Kubernetes Deploy, Run and Monitor"
     needs: containerize
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     environment: production
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
-      - uses: azure/setup-kubectl@v4
+
+      - name: Verify Kubernetes
+        run: kubectl get nodes
+
       - name: 7. Kubernetes deployment
         env:
-          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
         run: bash devsecops/kubernetes.sh
+
       - name: 8-9. Running application, monitoring and logs
         run: bash devsecops/monitoring.sh
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
