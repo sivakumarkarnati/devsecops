@@ -186,6 +186,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Verify Kubernetes
+        shell: powershell
         run: kubectl get nodes
 
       - name: 7. Kubernetes deployment
