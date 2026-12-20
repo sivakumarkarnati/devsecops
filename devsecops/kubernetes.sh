@@ -5,15 +5,10 @@ cd "$(dirname "$0")/.."
 NS=ecocollect
 IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
 
-test -n "${KUBE_CONFIG:-}" || { echo "KUBE_CONFIG secret is not set" >&2; exit 1; }
-umask 077
-mkdir -p ~/.kube
-# Accept raw kubeconfig YAML or a base64-encoded one.
-if printf '%s' "$KUBE_CONFIG" | grep -q '^apiVersion:'; then
-  printf '%s\n' "$KUBE_CONFIG" > ~/.kube/config
-else
-  printf '%s' "$KUBE_CONFIG" | base64 -d > ~/.kube/config
-fi
+echo "Using local Docker Desktop Kubernetes configuration"
+
+kubectl config use-context docker-desktop
+kubectl get nodes
 
 kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
 
