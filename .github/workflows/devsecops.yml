@@ -181,22 +181,25 @@ jobs:
     environment: production
     defaults:
       run:
-        shell: '"C:\Program Files\Git\bin\bash.exe" --noprofile --norc -e -o pipefail {0}'
+        shell: powershell
     steps:
       - uses: actions/checkout@v4
 
       - name: Verify Kubernetes
-        shell: powershell
         run: kubectl get nodes
 
       - name: 7. Kubernetes deployment
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
-        run: ./devsecops/kubernetes.sh
+        run: |
+          & "C:\Program Files\Git\bin\bash.exe" -e -o pipefail devsecops/kubernetes.sh
+          exit $LASTEXITCODE
 
       - name: 8-9. Running application, monitoring and logs
-        run: ./devsecops/monitoring.sh
+        run: |
+          & "C:\Program Files\Git\bin\bash.exe" -e -o pipefail devsecops/monitoring.sh
+          exit $LASTEXITCODE
 
       - uses: actions/upload-artifact@v4
         if: always()
