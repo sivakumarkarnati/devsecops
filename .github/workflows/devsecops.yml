@@ -196,7 +196,7 @@ jobs:
         run: ./devsecops/kubernetes.sh
 
       - name: 8-9. Running application, monitoring and logs
-        run: bash devsecops/monitoring.sh
+        run: ./devsecops/monitoring.sh
 
       - uses: actions/upload-artifact@v4
         if: always()
