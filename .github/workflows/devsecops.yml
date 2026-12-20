@@ -181,7 +181,7 @@ jobs:
     environment: production
     defaults:
       run:
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -File "{0}"'
     steps:
       - uses: actions/checkout@v4
 
