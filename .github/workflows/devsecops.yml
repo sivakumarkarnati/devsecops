@@ -181,12 +181,11 @@ jobs:
     environment: production
     defaults:
       run:
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
     steps:
       - uses: actions/checkout@v4
 
       - name: Verify Kubernetes
-        shell: powershell
         run: kubectl get nodes
 
       - name: 7. Kubernetes deployment
