@@ -29,10 +29,40 @@ render() {
 # Initialise / seed the database (idempotent) before rolling out the new version.
 kubectl -n "$NS" delete job db-init --ignore-not-found
 render kubernetes/db-init.yaml | kubectl apply -f -
-if ! kubectl -n "$NS" wait --for=condition=complete job/db-init --timeout=180s; then
-  kubectl -n "$NS" logs job/db-init || true
-  exit 1
-fi
+
+wait_for_db_init() {
+  local deadline=$((SECONDS + 600))
+  local status succeeded failed
+
+  while (( SECONDS < deadline )); do
+    if status=$(kubectl -n "$NS" get job db-init \
+      -o jsonpath='{.status.succeeded} {.status.failed}' --request-timeout=15s 2>&1); then
+      read -r succeeded failed <<< "$status" || true
+      succeeded=${succeeded:-0}
+      failed=${failed:-0}
+
+      if [[ "$succeeded" =~ ^[0-9]+$ ]] && (( succeeded > 0 )); then
+        return 0
+      fi
+      if [[ "$failed" =~ ^[0-9]+$ ]] && (( failed >= 3 )); then
+        echo "Database initialization job exhausted its retries." >&2
+        break
+      fi
+    else
+      echo "Kubernetes API temporarily unavailable while checking db-init: $status" >&2
+    fi
+
+    sleep 5
+  done
+
+  echo "Database initialization did not complete. Collecting job diagnostics." >&2
+  kubectl -n "$NS" describe job db-init --request-timeout=15s || true
+  kubectl -n "$NS" get pods -l job-name=db-init -o wide --request-timeout=15s || true
+  kubectl -n "$NS" logs job/db-init --all-containers=true --request-timeout=15s || true
+  return 1
+}
+
+wait_for_db_init
 
 render kubernetes/app.yaml | kubectl apply -f -
 kubectl apply -f kubernetes/hpa.yaml
