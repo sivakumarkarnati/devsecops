@@ -104,9 +104,12 @@ jobs:
       - run: pip install "pip-audit>=2.7,<3"
       - run: bash devsecops/pip-audit.sh
       - run: bash devsecops/npm-audit.sh
-      - name: Safety scan (optional, needs SAFETY_API_KEY)
+      - name: Require Safety API key
         run: |
-          if [ -n "$SAFETY_API_KEY" ]; then pip install "safety>=3,<4"; fi
+          test -n "$SAFETY_API_KEY" || { echo "::error::Secret SAFETY_API_KEY is not configured"; exit 1; }
+      - name: Safety scan
+        run: |
+          pip install "safety>=3,<4"
           bash devsecops/safety.sh
       - uses: actions/upload-artifact@v4
         if: always()
