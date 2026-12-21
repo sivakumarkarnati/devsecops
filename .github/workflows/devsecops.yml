@@ -189,10 +189,6 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, Windows, X64]
     environment: production
-    # Optional overrides for runners without a local Kubernetes configuration.
-    env:
-      KUBE_CONFIG_SECRET_NAME: KUBE_CONFIG
-      KUBE_CONTEXT_VARIABLE_NAME: KUBE_CONTEXT
     permissions:
       contents: read
       packages: read
@@ -202,10 +198,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure and verify Kubernetes
-        env:
-          KUBE_CONFIG: ${{ secrets[env.KUBE_CONFIG_SECRET_NAME] }}
-          KUBE_CONTEXT: ${{ vars[env.KUBE_CONTEXT_VARIABLE_NAME] }}
+      - name: Verify Kubernetes on the self-hosted runner
         run: |
           & "C:\Program Files\Git\bin\bash.exe" -e -o pipefail devsecops/kubernetes-configure.sh
           exit $LASTEXITCODE
@@ -214,8 +207,6 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
-          KUBE_CONFIG: ${{ secrets[env.KUBE_CONFIG_SECRET_NAME] }}
-          KUBE_CONTEXT: ${{ vars[env.KUBE_CONTEXT_VARIABLE_NAME] }}
           GHCR_USERNAME: ${{ github.repository_owner }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

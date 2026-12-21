@@ -28,7 +28,6 @@ Images that pass the Trivy gate are pushed to GHCR and deployed only from `main`
 |---|---|---|
 | Secret | `SONAR_TOKEN` | SonarQube analysis token |
 | Variable | `SONAR_HOST_URL` | SonarQube server URL (create project `ecocollect`) |
-| Secret | `KUBE_CONFIG` | kubeconfig (raw YAML or base64) |
 | Secret | `DATABASE_URL` | `postgresql+psycopg://USER:PASS@HOST:5432/DB` (written to the cluster secret) |
 | Secret | `JWT_SECRET_KEY` | long random string, required so tokens work across workers/pods |
 | Secret (optional) | `SAFETY_API_KEY` | enables the extra Safety scan; skipped if absent |
@@ -38,6 +37,8 @@ If you prefer to manage the cluster secret yourself, leave `DATABASE_URL`/`JWT_S
 For local deployment, set `GITHUB_REPOSITORY`, `GITHUB_SHA`, `GHCR_USERNAME`, and `GHCR_TOKEN` to an account with pull access, or create the `ghcr-pull-secret` in namespace `ecocollect` manually.
 
 ## Deployment notes
+
+The self-hosted Windows runner uses the runner account's local kubeconfig. The setup script prefers `docker-desktop` and otherwise uses the current context. To select another configured context, set `KUBE_CONTEXT` in the runner's environment. The workflow does not read GitHub settings named `KUBE_CONFIG` or `KUBE_CONTEXT`.
 - The `db-init` Job (`flask --app app init-db`, idempotent) runs before each rollout.
 - Create the first admin once: `kubectl -n ecocollect exec deploy/backend -it -- flask --app app create-admin`.
 - Services are internal. Reach the app with `kubectl -n ecocollect port-forward svc/frontend 8080:8080`, or add a TLS ingress.
