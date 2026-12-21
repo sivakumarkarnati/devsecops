@@ -37,8 +37,8 @@ elif ! kubectl -n "$NS" get secret ghcr-pull-secret >/dev/null 2>&1; then
 fi
 
 render() {
-  sed -e "s|BACKEND_IMAGE:1.0.0|${IMAGE}-backend:$GITHUB_SHA|g" \
-      -e "s|FRONTEND_IMAGE:1.0.0|${IMAGE}-frontend:$GITHUB_SHA|g" "$1"
+  sed -e "s|BACKEND_IMAGE:1.0.0|${IMAGE}/backend:$GITHUB_SHA|g" \
+      -e "s|FRONTEND_IMAGE:1.0.0|${IMAGE}/frontend:$GITHUB_SHA|g" "$1"
 }
 
 # Initialise / seed the database (idempotent) before rolling out the new version.
