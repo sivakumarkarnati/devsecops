@@ -11,7 +11,31 @@ source devsecops/kubernetes-configure.sh
 
 kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
 
+validate_database_url() {
+  local url="$1"
+  local scheme
+  scheme="${url%%:*}"
+
+  case "$scheme" in
+    sqlite|postgresql|postgresql+psycopg)
+      ;;
+    postgres)
+      echo "DATABASE_URL PostgreSQL URLs must use postgresql:// or postgresql+psycopg://." >&2
+      return 1
+      ;;
+    mongodb|mongodb+srv)
+      echo "DATABASE_URL uses MongoDB, but this application uses Flask-SQLAlchemy. Use a PostgreSQL URL such as postgresql+psycopg://USER:PASSWORD@HOST:5432/DB." >&2
+      return 1
+      ;;
+    *)
+      echo "DATABASE_URL has unsupported URL scheme '$scheme'. Use sqlite or PostgreSQL." >&2
+      return 1
+      ;;
+  esac
+}
+
 if [ -n "${DATABASE_URL:-}" ] && [ -n "${JWT_SECRET_KEY:-}" ]; then
+  validate_database_url "$DATABASE_URL"
   kubectl -n "$NS" create secret generic ecocollect-secrets \
     --from-literal=DATABASE_URL="$DATABASE_URL" \
     --from-literal=JWT_SECRET_KEY="$JWT_SECRET_KEY" \
@@ -19,6 +43,9 @@ if [ -n "${DATABASE_URL:-}" ] && [ -n "${JWT_SECRET_KEY:-}" ]; then
 elif ! kubectl -n "$NS" get secret ecocollect-secrets >/dev/null 2>&1; then
   echo "Secret ecocollect-secrets is missing. Set DATABASE_URL and JWT_SECRET_KEY GitHub secrets or create it manually." >&2
   exit 1
+else
+  existing_database_url=$(kubectl -n "$NS" get secret ecocollect-secrets -o jsonpath='{.data.DATABASE_URL}' | base64 --decode)
+  validate_database_url "$existing_database_url"
 fi
 
 if [ -n "${GHCR_USERNAME:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then

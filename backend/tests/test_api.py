@@ -8,7 +8,18 @@ from werkzeug.security import generate_password_hash
 _test_database = tempfile.TemporaryDirectory()
 os.environ['DATABASE_URL'] = 'sqlite:///' + str(Path(_test_database.name) / 'test.db')
 
-from app import Category, User, app, db
+from app import Category, User, app, db, resolve_database_url
+
+
+def test_resolve_database_url_accepts_postgresql(monkeypatch):
+ monkeypatch.setenv('DATABASE_URL', 'postgresql+psycopg://user:pass@db:5432/ecocollect')
+ assert resolve_database_url() == 'postgresql+psycopg://user:pass@db:5432/ecocollect'
+
+
+def test_resolve_database_url_rejects_mongodb(monkeypatch):
+ monkeypatch.setenv('DATABASE_URL', 'mongodb+srv://user:pass@cluster.example/ecocollect')
+ with pytest.raises(RuntimeError, match='Unsupported URL scheme: mongodb\\+srv'):
+  resolve_database_url()
 
 
 @pytest.fixture
