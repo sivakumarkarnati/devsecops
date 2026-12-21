@@ -155,8 +155,16 @@ jobs:
         run: bash devsecops/docker.sh
       - name: 6. Trivy scan (Vulnerability Gate)
         uses: ./.github/actions/trivy
-      - name: Export scanned images for the self-hosted deploy runner
-        run: docker save --output ecocollect-images.tar ecocollect-backend:${GITHUB_SHA} ecocollect-frontend:${GITHUB_SHA}
+      - name: Publish scanned images to GHCR
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag "ecocollect-backend:${GITHUB_SHA}" "${IMAGE}-backend:${GITHUB_SHA}"
+          docker tag "ecocollect-frontend:${GITHUB_SHA}" "${IMAGE}-frontend:${GITHUB_SHA}"
+          docker push "${IMAGE}-backend:${GITHUB_SHA}"
+          docker push "${IMAGE}-frontend:${GITHUB_SHA}"
       - name: Summarise Trivy findings
         if: always()
         run: |
@@ -173,11 +181,6 @@ jobs:
           name: container-security-reports
           path: trivy-*.json
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        with:
-          name: container-images
-          path: ecocollect-images.tar
-          retention-days: 1
   # ===================== Deployment and Operations =====================
 
   deploy:
@@ -186,18 +189,14 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, Windows, X64]
     environment: production
+    permissions:
+      contents: read
+      packages: read
     defaults:
       run:
         shell: 'powershell -NoProfile -ExecutionPolicy Bypass -File "{0}"'
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: container-images
-
-      - name: Load scanned images into Docker Desktop
-        run: docker load --input ecocollect-images.tar
 
       - name: Verify Kubernetes
         run: kubectl get nodes
@@ -206,6 +205,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          GHCR_USERNAME: ${{ github.repository_owner }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           & "C:\Program Files\Git\bin\bash.exe" -e -o pipefail devsecops/kubernetes.sh
           exit $LASTEXITCODE

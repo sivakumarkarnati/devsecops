@@ -20,7 +20,7 @@ Use `EcoCollect-Unified` as the GitHub repository root. Workflow: `.github/workf
 | 9 | Monitoring & logs | `deploy` | `reports/monitoring.txt` artifact + job summary | - |
 
 Stages 1-4 run in parallel so a developer sees every problem in one run (the "report issues, fix and commit again" loop).
-Images are pushed to GHCR, and deployed, only from `main` and only after both gates pass. Pull requests run everything up to and including the Trivy gate.
+Images that pass the Trivy gate are pushed to GHCR and deployed only from `main`. The deploy job refreshes a namespace pull secret using its `GITHUB_TOKEN`; pull requests run everything up to and including the Trivy gate.
 
 ## GitHub configuration
 
@@ -35,12 +35,13 @@ Images are pushed to GHCR, and deployed, only from `main` and only after both ga
 
 Also: protect `main` with the required checks, and add approval rules to the `production` environment.
 If you prefer to manage the cluster secret yourself, leave `DATABASE_URL`/`JWT_SECRET_KEY` unset and create `ecocollect-secrets` in namespace `ecocollect` manually; the deploy script then only verifies it exists.
+For local deployment, set `GITHUB_REPOSITORY`, `GITHUB_SHA`, `GHCR_USERNAME`, and `GHCR_TOKEN` to an account with pull access, or create the `ghcr-pull-secret` in namespace `ecocollect` manually.
 
 ## Deployment notes
 - The `db-init` Job (`flask --app app init-db`, idempotent) runs before each rollout.
 - Create the first admin once: `kubectl -n ecocollect exec deploy/backend -it -- flask --app app create-admin`.
 - Services are internal. Reach the app with `kubectl -n ecocollect port-forward svc/frontend 8080:8080`, or add a TLS ingress.
-- GHCR packages are private by default: make them public or add an `imagePullSecret`.
+- GHCR packages are private by default; the deploy job configures `ghcr-pull-secret` for Kubernetes image pulls.
 - No cluster yet? Try minikube/kind plus `kubernetes/optional/postgres-demo.yaml` (demo only).
 
 ## Run locally

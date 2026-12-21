@@ -10,10 +10,12 @@ spec:
     spec:
       automountServiceAccountToken: false
       restartPolicy: Never
+      imagePullSecrets:
+        - name: ghcr-pull-secret
       containers:
         - name: db-init
           image: BACKEND_IMAGE:1.0.0
-          imagePullPolicy: Never
+          imagePullPolicy: IfNotPresent
           command: ["flask", "--app", "app", "init-db"]
           envFrom:
             - secretRef:

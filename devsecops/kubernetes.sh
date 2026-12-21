@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NS=ecocollect
+IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
 
 echo "Using local Docker Desktop Kubernetes configuration"
 
@@ -21,9 +22,23 @@ elif ! kubectl -n "$NS" get secret ecocollect-secrets >/dev/null 2>&1; then
   exit 1
 fi
 
+if [ -n "${GHCR_USERNAME:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
+  kubectl -n "$NS" create secret docker-registry ghcr-pull-secret \
+    --docker-server=ghcr.io \
+    --docker-username="$GHCR_USERNAME" \
+    --docker-password="$GHCR_TOKEN" \
+    --dry-run=client -o yaml | kubectl apply -f -
+elif [ -n "${GHCR_USERNAME:-}" ] || [ -n "${GHCR_TOKEN:-}" ]; then
+  echo "Both GHCR_USERNAME and GHCR_TOKEN must be set to configure registry access." >&2
+  exit 1
+elif ! kubectl -n "$NS" get secret ghcr-pull-secret >/dev/null 2>&1; then
+  echo "Secret ghcr-pull-secret is missing. Set GHCR_USERNAME and GHCR_TOKEN or create it manually." >&2
+  exit 1
+fi
+
 render() {
-  sed -e "s|BACKEND_IMAGE:1.0.0|ecocollect-backend:$GITHUB_SHA|g" \
-      -e "s|FRONTEND_IMAGE:1.0.0|ecocollect-frontend:$GITHUB_SHA|g" "$1"
+  sed -e "s|BACKEND_IMAGE:1.0.0|${IMAGE}-backend:$GITHUB_SHA|g" \
+      -e "s|FRONTEND_IMAGE:1.0.0|${IMAGE}-frontend:$GITHUB_SHA|g" "$1"
 }
 
 # Initialise / seed the database (idempotent) before rolling out the new version.
