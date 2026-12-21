@@ -5,6 +5,11 @@ cd "$(dirname "$0")/.."
 NS=ecocollect
 IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
 
+if [[ -n ${JWT_SECRET_KEY:-} && ${DATABASE_URL:-} == mongodb*://* ]]; then
+  echo "::error::DATABASE_URL uses MongoDB. EcoCollect requires a SQL database. Set DATABASE_URL to a PostgreSQL URL using postgresql+psycopg:// and deploy again." >&2
+  exit 1
+fi
+
 echo "Using configured Kubernetes context"
 
 source devsecops/kubernetes-configure.sh
