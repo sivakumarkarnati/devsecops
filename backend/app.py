@@ -5,8 +5,24 @@ from flask_sqlalchemy import SQLAlchemy  # type: ignore[import-not-found]
 from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity  # type: ignore[import-not-found]
 from werkzeug.security import generate_password_hash, check_password_hash
 from PIL import Image
+
+def resolve_database_url():
+ url=os.getenv('DATABASE_URL','sqlite:///ecocollect.db').strip()
+ if url.startswith('postgres://'):
+  url='postgresql://'+url[len('postgres://'):]
+ scheme=url.split(':',1)[0].lower()
+ if scheme not in ('sqlite','postgresql','postgresql+psycopg','postgres'):
+  raise RuntimeError(
+   "DATABASE_URL must use sqlite or PostgreSQL "
+   "(for example, postgresql+psycopg://USER:PASSWORD@HOST:5432/DB). "
+   f"Unsupported URL scheme: {scheme}"
+  )
+ if scheme=='postgres':
+  raise RuntimeError("DATABASE_URL PostgreSQL URLs must use postgresql:// or postgresql+psycopg://")
+ return url
+
 app=Flask(__name__)
-app.config.update(SQLALCHEMY_DATABASE_URI=os.getenv('DATABASE_URL','sqlite:///ecocollect.db'), JWT_SECRET_KEY=os.getenv('JWT_SECRET_KEY') or secrets.token_hex(32), MAX_CONTENT_LENGTH=5*1024*1024, JWT_TOKEN_LOCATION=['headers'])
+app.config.update(SQLALCHEMY_DATABASE_URI=resolve_database_url(), JWT_SECRET_KEY=os.getenv('JWT_SECRET_KEY') or secrets.token_hex(32), MAX_CONTENT_LENGTH=5*1024*1024, JWT_TOKEN_LOCATION=['headers'])
 db=SQLAlchemy(app); JWTManager(app)
 USER_FOREIGN_KEY='user.id'
 STATUS_IN_PROGRESS='In progress'
