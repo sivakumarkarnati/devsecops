@@ -7,8 +7,21 @@ mkdir -p reports
 OUT=reports/monitoring.txt
 : > "$OUT"
 
-kubectl -n "$NS" rollout status deployment/backend --timeout=180s
-kubectl -n "$NS" rollout status deployment/frontend --timeout=180s
+collect_deployment_diagnostics() {
+  local deployment="$1"
+  echo "=== $deployment rollout diagnostics ===" | tee -a "$OUT"
+  kubectl -n "$NS" rollout status "deployment/$deployment" --timeout=180s 2>&1 | tee -a "$OUT" && return 0
+
+  kubectl -n "$NS" describe "deployment/$deployment" --request-timeout=15s 2>&1 | tee -a "$OUT" || true
+  kubectl -n "$NS" get pods -l "app=$deployment" -o wide --request-timeout=15s 2>&1 | tee -a "$OUT" || true
+  kubectl -n "$NS" get pods -l "app=$deployment" -o yaml --request-timeout=15s 2>&1 | tee -a "$OUT" || true
+  kubectl -n "$NS" describe pods -l "app=$deployment" --request-timeout=15s 2>&1 | tee -a "$OUT" || true
+  kubectl -n "$NS" logs -l "app=$deployment" --all-containers=true --tail=100 --prefix --request-timeout=15s 2>&1 | tee -a "$OUT" || true
+  return 1
+}
+
+collect_deployment_diagnostics backend
+collect_deployment_diagnostics frontend
 
 {
   echo "=== Pods and services ==="
