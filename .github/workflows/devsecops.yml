@@ -198,13 +198,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Verify Kubernetes
-        run: kubectl get nodes
+      - name: Configure and verify Kubernetes
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+          KUBE_CONTEXT: ${{ vars.KUBE_CONTEXT }}
+        run: |
+          & "C:\Program Files\Git\bin\bash.exe" -e -o pipefail devsecops/kubernetes-configure.sh
+          exit $LASTEXITCODE
 
       - name: 7. Kubernetes deployment
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+          KUBE_CONTEXT: ${{ vars.KUBE_CONTEXT }}
           GHCR_USERNAME: ${{ github.repository_owner }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

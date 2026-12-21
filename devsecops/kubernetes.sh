@@ -5,10 +5,9 @@ cd "$(dirname "$0")/.."
 NS=ecocollect
 IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
 
-echo "Using local Docker Desktop Kubernetes configuration"
+echo "Using configured Kubernetes context"
 
-kubectl config use-context docker-desktop
-kubectl get nodes
+source devsecops/kubernetes-configure.sh
 
 kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
 
