@@ -32,12 +32,11 @@ collect_deployment_diagnostics frontend
   kubectl -n "$NS" logs -l app=frontend --tail=50 --prefix || true
 } 2>&1 | tee -a "$OUT"
 
-# Application health through the frontend -> backend proxy (end to end).
-kubectl -n "$NS" port-forward svc/frontend 18080:8080 >/dev/null 2>&1 &
-PF=$!
-trap 'kill $PF 2>/dev/null || true' EXIT
+# Probe through the frontend without sharing a local port with the browser.
+# Keep Git Bash from converting the Kubernetes API path into a Windows path.
+health_path="/api/v1/namespaces/$NS/services/frontend:8080/proxy/api/health"
 for i in $(seq 1 15); do
-  if curl -fsS http://127.0.0.1:18080/api/health | tee -a "$OUT"; then
+  if MSYS_NO_PATHCONV=1 kubectl get --raw "$health_path" --request-timeout=10s | tee -a "$OUT"; then
     echo; echo "Application health: OK" | tee -a "$OUT"
     break
   fi

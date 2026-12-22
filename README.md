@@ -18,7 +18,7 @@ Run the PowerShell commands below from the repository root unless a step changes
 
 ## Kubernetes
 
-The workflow deploys to the cluster available to a self-hosted Windows runner. The frontend and backend are internal ClusterIP services. A successful deployment does not create a public website. The workflow opens a temporary port-forward for its health check and closes it afterward.
+The workflow deploys to the cluster available to a self-hosted Windows runner. The frontend and backend are internal ClusterIP services. A successful deployment does not create a public website. The runner checks the frontend through the Kubernetes API and needs `get` access to `services/proxy` in the `ecocollect` namespace.
 
 With Docker Desktop Kubernetes running and kubectl installed, check the pods and open your own connection.
 
