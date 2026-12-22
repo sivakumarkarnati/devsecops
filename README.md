@@ -2,17 +2,19 @@
 
 EcoCollect helps citizens book electronics pickups and drop-offs, track recycling progress, and view rewards. Administrators review bookings and assign verified partners to pickups and staff to drop-offs. The frontend uses React and TypeScript. The Flask API uses SQLAlchemy.
 
-[GitHub Actions](https://github.com/sivakumarkarnati/devsecops/actions/workflows/devsecops.yml) · [SonarQube Cloud](https://sonarcloud.io/project/overview?id=sivakumarkarnati_devsecops) · [Pipeline diagram](docs/pipeline-architecture.png)
+[GitHub Actions](https://github.com/sivakumarkarnati/devsecops/actions/workflows/devsecops.yml) Â· [SonarQube Cloud](https://sonarcloud.io/project/overview?id=sivakumarkarnati_devsecops) Â· [Pipeline diagram](docs/pipeline-architecture.png)
 
 ## Choose how to run EcoCollect
 
 Run the PowerShell commands below from the repository root unless a step changes directories. Choose one setup. Accounts belong to the database used by that setup.
 
-| Setup | Website | Database |
-| --- | --- | --- |
-| [Existing Docker Desktop Kubernetes deployment](#kubernetes) | [127.0.0.1:18080](http://127.0.0.1:18080) while forwarding | Configured PostgreSQL database (Neon in the current deployment) |
-| [Docker Compose](#docker-compose) | [localhost:8080](http://localhost:8080) | PostgreSQL 17 in a local container |
-| [Local development](#local-development) | [localhost:5173](http://localhost:5173) by default | SQLite by default |
+**EcoCollect runs locally.** There is no public demo URL. A local address opens a service on the computer where you click it. Follow one setup guide before opening the app.
+
+| Setup guide | Database |
+| --- | --- |
+| [Connect to an existing Docker Desktop Kubernetes deployment](#kubernetes) | PostgreSQL configured for the cluster (currently Neon) |
+| [Start Docker Compose](#docker-compose) | PostgreSQL 17 in a local container |
+| [Start Flask and Vite for local development](#local-development) | SQLite by default |
 
 ## Kubernetes
 
@@ -25,7 +27,7 @@ kubectl --context docker-desktop -n ecocollect get pods
 kubectl --context docker-desktop -n ecocollect port-forward --address 127.0.0.1 svc/frontend 18080:8080
 ```
 
-Keep that terminal open. Visit [EcoCollect](http://127.0.0.1:18080) or check [API health](http://127.0.0.1:18080/api/health). If the connection stops after a restart or rollout, run the port-forward command again. Press Ctrl+C to close it.
+Keep that terminal open. Once kubectl reports `Forwarding from 127.0.0.1:18080`, [open EcoCollect on this computer](http://127.0.0.1:18080) or check [API health](http://127.0.0.1:18080/api/health). If the connection stops after a restart or rollout, run the port-forward command again. Press Ctrl+C to close it.
 
 The deployment runs a database initialization job. To create the first administrator, run this in a second terminal.
 
@@ -49,7 +51,7 @@ docker compose exec backend python -m flask --app app init-db
 docker compose exec backend python -m flask --app app create-admin
 ```
 
-Open [EcoCollect](http://localhost:8080). Create an administrator only once per database. Run `docker compose down` to stop the stack and retain the database volume.
+Once the Compose stack is running, enter `http://localhost:8080` in your browser. Create an administrator only once per database. Run `docker compose down` to stop the stack and retain the database volume.
 
 ## Local development
 
@@ -72,7 +74,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite, normally [localhost:5173](http://localhost:5173).
+Open the URL printed by Vite, normally `http://localhost:5173`.
 
 To use PostgreSQL instead of SQLite, set `DATABASE_URL` in the backend environment before initialization and use the same value when starting Flask. The installed driver expects `postgresql+psycopg://USER:PASSWORD@HOST:5432/DB`. For Neon, keep the connection string's query parameters when changing the driver prefix. MongoDB URLs are unsupported. Set a stable random `JWT_SECRET_KEY` to keep tokens valid across restarts.
 
