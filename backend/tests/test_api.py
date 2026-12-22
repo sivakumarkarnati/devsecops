@@ -30,6 +30,8 @@ def client():
     yield app.test_client()
     with app.app_context():
         db.drop_all()
+        db.session.remove()
+        db.engine.dispose()
 
 
 def auth(client, role):
@@ -134,18 +136,25 @@ def test_catalog_returns_ok(client):
 
 def test_image_upload_valid_and_invalid(client):
     import io
-    from PIL import Image
+    import cv2
+    import numpy as np
+    from app import Booking
 
     citizen = auth(client, 'citizen')
     booking_id = _booking(client, citizen)
     url = f'/api/bookings/{booking_id}/image'
 
-    buffer = io.BytesIO()
-    Image.new('RGB', (20, 20), 'green').save(buffer, format='PNG')
-    buffer.seek(0)
+    success, png = cv2.imencode('.png', np.zeros((900, 1800, 3), dtype=np.uint8))
+    assert success
+    buffer = io.BytesIO(png.tobytes())
     ok = client.post(url, headers=citizen, data={'image': (buffer, 'a.png')},
                      content_type='multipart/form-data')
     assert ok.status_code == 200
+
+    with app.app_context():
+        stored = db.session.get(Booking, booking_id).image
+        assert stored.startswith(b'\xff\xd8')
+        assert cv2.imdecode(np.frombuffer(stored, np.uint8), cv2.IMREAD_COLOR).shape == (800, 1600, 3)
 
     bad = client.post(url, headers=citizen, data={'image': (io.BytesIO(b'not an image'), 'a.png')},
                       content_type='multipart/form-data')

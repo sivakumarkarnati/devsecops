@@ -4,7 +4,10 @@ from flask import Flask, request, jsonify, abort, Response, redirect
 from flask_sqlalchemy import SQLAlchemy  # type: ignore[import-not-found]
 from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity  # type: ignore[import-not-found]
 from werkzeug.security import generate_password_hash, check_password_hash
-from PIL import Image
+# Bound decoded image memory even when a small upload expands to many pixels.
+os.environ.setdefault('OPENCV_IO_MAX_IMAGE_PIXELS', '25000000')
+import cv2
+import numpy as np
 app=Flask(__name__)
 app.config.update(SQLALCHEMY_DATABASE_URI=os.getenv('DATABASE_URL','sqlite:///ecocollect.db'), JWT_SECRET_KEY=os.getenv('JWT_SECRET_KEY') or secrets.token_hex(32), MAX_CONTENT_LENGTH=5*1024*1024, JWT_TOKEN_LOCATION=['headers'])
 db=SQLAlchemy(app); JWTManager(app)
@@ -132,14 +135,28 @@ def location(bid):
  except (KeyError,ValueError,TypeError): abort(400,'Invalid coordinates')
  if not (-90<=lat<=90 and -180<=lng<=180) or b.status not in ('Assigned',STATUS_IN_PROGRESS): abort(400,'Location not allowed')
  b.lat=lat;b.lng=lng;db.session.commit();return jsonify(ok=True)
+def booking_jpeg(data):
+ pixels = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+ if pixels is None:
+  raise ValueError('Invalid image')
+ height, width = pixels.shape[:2]
+ scale = 1600 / max(height, width)
+ if scale < 1:
+  size = (max(1, round(width * scale)), max(1, round(height * scale)))
+  pixels = cv2.resize(pixels, size, interpolation=cv2.INTER_AREA)
+ ok, encoded = cv2.imencode('.jpg', pixels, [cv2.IMWRITE_JPEG_QUALITY, 75])
+ if not ok:
+  raise ValueError('JPEG encoding failed')
+ return encoded.tobytes()
+
 @app.post('/api/bookings/<int:bid>/image')
 @jwt_required()
 def image(bid):
  u=current(); b=db.get_or_404(Booking,bid); f=request.files.get('image')
  if not f: abort(400,'Image required')
  try:
-  im=Image.open(f.stream); im.thumbnail((1600,1600)); out=io.BytesIO(); im.convert('RGB').save(out,format='JPEG'); raw=out.getvalue()
- except Exception: abort(400,'Invalid image')
+  raw = booking_jpeg(f.read())
+ except (ValueError, cv2.error): abort(400,'Invalid image')
  if u.role=='citizen' and b.user_id==u.id and b.status=='Submitted': b.image=raw
  elif u.id==b.agent_id and u.role in ('partner','staff'): b.proof=raw
  else: abort(403)
