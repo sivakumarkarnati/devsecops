@@ -13,8 +13,8 @@ Run the PowerShell commands below from the repository root unless a step changes
 | Setup guide | Database |
 | --- | --- |
 | [Connect to an existing Docker Desktop Kubernetes deployment](#kubernetes) | PostgreSQL configured for the cluster (currently Neon) |
-| [Start Docker Compose](#docker-compose) | PostgreSQL 17 in a local container |
-| [Start Flask and Vite for local development](#local-development) | SQLite by default |
+| [Docker Compose setup guide](docs/docker-compose.md) | PostgreSQL 17 in a local container |
+| [Flask and Vite setup guide](docs/local-development.md) | SQLite by default |
 
 ## Kubernetes
 
@@ -35,49 +35,6 @@ The deployment runs a database initialization job. To create the first administr
 kubectl --context docker-desktop -n ecocollect exec -it deployment/backend -- python -m flask --app app create-admin
 ```
 
-## Docker Compose
-
-Start Docker Desktop. If you do not already have a local `.env` file, create one from the template.
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Set `POSTGRES_PASSWORD` and `JWT_SECRET_KEY` in `.env` to separate random values. Use a URL-safe password because Compose inserts it into the database URL. Keep the file out of version control.
-
-```powershell
-docker compose up --build -d
-docker compose exec backend python -m flask --app app init-db
-docker compose exec backend python -m flask --app app create-admin
-```
-
-Once the Compose stack is running, enter `http://localhost:8080` in your browser. Create an administrator only once per database. Run `docker compose down` to stop the stack and retain the database volume.
-
-## Local development
-
-Use Python 3.12 and Node.js 22 to match CI. In the first PowerShell terminal, install the backend dependencies and initialize the database. Skip `create-admin` if you already have an administrator.
-
-```powershell
-cd backend
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m flask --app app init-db
-.\.venv\Scripts\python.exe -m flask --app app create-admin
-.\.venv\Scripts\python.exe -m flask --app app run
-```
-
-In a second terminal, start Vite. It proxies `/api` to Flask on port 5000.
-
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
-
-Open the URL printed by Vite, normally `http://localhost:5173`.
-
-To use PostgreSQL instead of SQLite, set `DATABASE_URL` in the backend environment before initialization and use the same value when starting Flask. The installed driver expects `postgresql+psycopg://USER:PASSWORD@HOST:5432/DB`. For Neon, keep the connection string's query parameters when changing the driver prefix. MongoDB URLs are unsupported. Set a stable random `JWT_SECRET_KEY` to keep tokens valid across restarts.
-
 ## Sign in and try a booking
 
 There is no default admin password. The `create-admin` command prompts for an email and a password of at least 12 characters. Use the regular sign-in form with those credentials.
@@ -91,7 +48,7 @@ Seed prices are illustrative. Reward redemption is a demo and does not issue rea
 
 ## Tests and build
 
-After setting up the local virtual environment, run these checks from the repository root.
+After [setting up the local virtual environment](docs/local-development.md), run these checks from the repository root.
 
 ```powershell
 .\backend\.venv\Scripts\python.exe -m pip install -r backend/requirements-ci.txt
