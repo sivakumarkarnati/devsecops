@@ -2,7 +2,7 @@
 
 EcoCollect helps citizens book electronics pickups and drop-offs, track recycling progress, and view rewards. Administrators review bookings and assign verified partners to pickups and staff to drop-offs. The frontend uses React and TypeScript. The Flask API uses SQLAlchemy.
 
-[GitHub Actions](https://github.com/sivakumarkarnati/devsecops/actions/workflows/devsecops.yml) Â· [SonarQube Cloud](https://sonarcloud.io/project/overview?id=sivakumarkarnati_devsecops) Â· [Pipeline diagram](docs/pipeline-architecture.png)
+[Jenkins](Jenkinsfile) Â· [SonarQube Cloud](https://sonarcloud.io/project/overview?id=sivakumarkarnati_devsecops) Â· [Pipeline diagram](docs/pipeline-architecture.png)
 
 ## Choose how to run EcoCollect
 
@@ -18,7 +18,7 @@ Run the PowerShell commands below from the repository root unless a step changes
 
 ## Kubernetes
 
-The workflow deploys to the cluster available to a self-hosted Windows runner. The frontend and backend are internal ClusterIP services. A successful deployment does not create a public website. The runner checks the frontend through the Kubernetes API and needs `get` access to `services/proxy` in the `ecocollect` namespace.
+The pipeline deploys to the cluster available to a self-hosted Windows agent. The frontend and backend are internal ClusterIP services. A successful deployment does not create a public website. The agent checks the frontend through the Kubernetes API and needs `get` access to `services/proxy` in the `ecocollect` namespace.
 
 With Docker Desktop Kubernetes running and kubectl installed, check the pods and open your own connection.
 
@@ -61,10 +61,10 @@ npm run build
 
 ## Continuous integration and deployment
 
-The [workflow](.github/workflows/devsecops.yml) runs on pushes to `main`, pull requests, and manual dispatches. It runs Pytest, builds the frontend, analyzes code with SonarQube, and checks security and dependencies with Bandit, pip-audit, and npm audit. Docker images must pass the Trivy gate before publication.
+The [Jenkins pipeline](Jenkinsfile) supports main builds, pull requests and manual builds through a Multibranch Pipeline. It runs Pytest, builds the frontend, analyzes code with SonarQube, and checks security and dependencies with Bandit, pip-audit, npm audit and Safety. Docker images must pass the Trivy gate before publication.
 
-The [SonarQube configuration](sonar-project.properties) and workflow both use [sivakumarkarnati_devsecops](https://sonarcloud.io/project/overview?id=sivakumarkarnati_devsecops). The scanner waits for that project's quality gate. Check the linked dashboard for current findings and coverage.
+The [SonarQube configuration](sonar-project.properties) uses [sivakumarkarnati_devsecops](https://sonarcloud.io/project/overview?id=sivakumarkarnati_devsecops). The scanner waits for that project's quality gate. Check the linked dashboard for current findings and coverage.
 
 Eligible runs on `main` publish commit-tagged backend and frontend images to GitHub Container Registry and deploy to the `ecocollect` namespace. Pull requests do not publish or deploy. The deployment checks both rollouts and calls `/api/health` through the frontend.
 
-See [DEVSECOPS.md](DEVSECOPS.md) for runner setup, secrets, and deployment details. The runner uses its local kubeconfig and prefers the `docker-desktop` context. For public hosting, plan for HTTPS ingress, database migrations, access controls, rate limiting, and privacy review.
+See [DEVSECOPS.md](DEVSECOPS.md) for agent setup, secrets, and deployment details. The agent uses its local kubeconfig and prefers the `docker-desktop` context. For public hosting, plan for HTTPS ingress, database migrations, access controls, rate limiting, and privacy review.

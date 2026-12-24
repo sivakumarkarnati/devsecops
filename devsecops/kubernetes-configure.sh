@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Configure kubectl from the runner environment or local kubeconfig.
+# Configure kubectl from the agent environment or local kubeconfig.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -38,7 +38,7 @@ elif kubectl config get-contexts -o name 2>/dev/null | grep -Fxq docker-desktop;
 else
   current_context=$(kubectl config current-context 2>/dev/null || true)
   if [ -z "$current_context" ]; then
-    echo "No Kubernetes context is configured. Configure kubectl for the runner account or set KUBE_CONFIG in the runner environment." >&2
+    echo "No Kubernetes context is configured. Configure kubectl for the agent account or set KUBE_CONFIG in the agent environment." >&2
     exit 1
   fi
 fi

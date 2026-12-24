@@ -3,10 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NS=ecocollect
-IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+: "${IMAGE:?Set the GHCR image prefix}" "${IMAGE_TAG:?Set the commit SHA}"
 
 if [[ -n ${JWT_SECRET_KEY:-} && ${DATABASE_URL:-} == mongodb*://* ]]; then
-  echo "::error::DATABASE_URL uses MongoDB. EcoCollect requires a SQL database. Set DATABASE_URL to a PostgreSQL URL using postgresql+psycopg:// and deploy again." >&2
+  echo "ERROR: DATABASE_URL uses MongoDB. EcoCollect requires a SQL database. Set DATABASE_URL to a PostgreSQL URL using postgresql+psycopg:// and deploy again." >&2
   exit 1
 fi
 
@@ -22,7 +22,7 @@ if [ -n "${DATABASE_URL:-}" ] && [ -n "${JWT_SECRET_KEY:-}" ]; then
     --from-literal=JWT_SECRET_KEY="$JWT_SECRET_KEY" \
     --dry-run=client -o yaml | kubectl apply -f -
 elif ! kubectl -n "$NS" get secret ecocollect-secrets >/dev/null 2>&1; then
-  echo "Secret ecocollect-secrets is missing. Set DATABASE_URL and JWT_SECRET_KEY GitHub secrets or create it manually." >&2
+  echo "Secret ecocollect-secrets is missing. Set DATABASE_URL and JWT_SECRET_KEY environment variables or create it manually." >&2
   exit 1
 fi
 
@@ -41,8 +41,8 @@ elif ! kubectl -n "$NS" get secret ghcr-pull-secret >/dev/null 2>&1; then
 fi
 
 render() {
-  sed -e "s|BACKEND_IMAGE:1.0.0|${IMAGE}-backend:$GITHUB_SHA|g" \
-      -e "s|FRONTEND_IMAGE:1.0.0|${IMAGE}-frontend:$GITHUB_SHA|g" "$1"
+  sed -e "s|BACKEND_IMAGE:1.0.0|${IMAGE}-backend:$IMAGE_TAG|g" \
+      -e "s|FRONTEND_IMAGE:1.0.0|${IMAGE}-frontend:$IMAGE_TAG|g" "$1"
 }
 
 # Initialise / seed the database (idempotent) before rolling out the new version.

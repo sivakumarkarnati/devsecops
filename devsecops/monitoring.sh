@@ -43,7 +43,3 @@ for i in $(seq 1 15); do
   [ "$i" -eq 15 ] && { echo "Application health check FAILED" | tee -a "$OUT"; exit 1; }
   sleep 2
 done
-
-if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  { echo "### Deployment and monitoring"; echo '```'; cat "$OUT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-fi
