@@ -61,7 +61,7 @@ npm run build
 
 ## Continuous integration and deployment
 
-The [Jenkins pipeline](Jenkinsfile) supports main builds, pull requests and manual builds through a Multibranch Pipeline. It runs Pytest, builds the frontend, analyzes code with SonarQube, and checks security and dependencies with Bandit, pip-audit, npm audit and Safety. Docker images must pass the Trivy gate before publication.
+The [Jenkins pipeline](Jenkinsfile) runs on Windows and polls `main` every five minutes after the first manual build. It runs Pytest, builds the frontend, analyzes code with SonarQube, and checks security and dependencies with Bandit, pip-audit, npm audit and Safety. Docker images must pass the Trivy gate before publication.
 
 The [SonarQube configuration](sonar-project.properties) uses [sivakumarkarnati_devsecops](https://sonarcloud.io/project/overview?id=sivakumarkarnati_devsecops). The scanner waits for that project's quality gate. Check the linked dashboard for current findings and coverage.
 
