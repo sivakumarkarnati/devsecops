@@ -5,7 +5,7 @@ mkdir -p reports
 status=0
 for part in backend frontend; do
   report="reports/trivy-$part.json"
-  trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+  trivy image --timeout 30m --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
     --format json --output "$report" "ecocollect-$part:$IMAGE_TAG" || status=1
   if [[ -s "$report" ]]; then
     echo "$part findings"
