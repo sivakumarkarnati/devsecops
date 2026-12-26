@@ -5,7 +5,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:stable
+FROM nginx/nginx-unprivileged:stable
 USER 0:0
 RUN apt-get update \
     && apt-get upgrade -y \
