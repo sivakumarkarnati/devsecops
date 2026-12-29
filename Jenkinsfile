@@ -89,7 +89,43 @@ pipeline {
         }
     }
     post {
-        always { archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true }
+        always {
+            script {
+                withEnv([
+                    "REPORT_BUILD_RESULT=${currentBuild.currentResult}"
+                ]) {
+                    catchError(
+                        buildResult: 'UNSTABLE',
+                        stageResult: 'UNSTABLE'
+                    ) {
+                        bat 'python devsecops\\generate_report.py'
+                    }
+                }
+            }
+
+            archiveArtifacts(
+                artifacts: 'reports/**',
+                allowEmptyArchive: true
+            )
+
+            script {
+                if (fileExists('reports/html/index.html')) {
+                    catchError(
+                        buildResult: 'UNSTABLE',
+                        stageResult: 'UNSTABLE'
+                    ) {
+                        publishHTML(target: [
+                            reportDir: 'reports/html',
+                            reportFiles: 'index.html',
+                            reportName: 'EcoCollect Pipeline Report',
+                            keepAll: true,
+                            alwaysLinkToLastBuild: true,
+                            allowMissing: false
+                        ])
+                    }
+                }
+            }
+        }
     }
 }
 
