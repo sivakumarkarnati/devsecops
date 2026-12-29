@@ -18,18 +18,24 @@ Run the PowerShell commands below from the repository root unless a step changes
 
 ## Kubernetes
 
-The pipeline deploys to the cluster available to a self-hosted Windows agent. The frontend and backend are internal ClusterIP services. A successful deployment does not create a public website. The agent checks the frontend through the Kubernetes API and needs `get` access to `services/proxy` in the `ecocollect` namespace.
+The pipeline deploys to the cluster available to a self-hosted Windows agent. After deployment, use these links on the computer running Docker Desktop Kubernetes.
 
-With Docker Desktop Kubernetes running and kubectl installed, check the pods and open your own connection.
+- **EcoCollect** — <http://127.0.0.1:3000/>
+- **API health** — <http://127.0.0.1:3000/api/health> returns `{"status":"ok"}` when healthy.
+
+The `frontend-web` LoadBalancer routes browser requests from port 3000 to the frontend pods on port 8080. Keep Docker Desktop and Kubernetes running. No manual port forwarding is needed.
+
+If the page does not open, check the deployment with kubectl.
 
 ```powershell
-kubectl --context docker-desktop -n ecocollect get pods
-kubectl --context docker-desktop -n ecocollect port-forward --address 127.0.0.1 svc/frontend 18080:8080
+kubectl --context docker-desktop -n ecocollect get pods,services
 ```
 
-Keep that terminal open. Once kubectl reports `Forwarding from 127.0.0.1:18080`, [open EcoCollect on this computer](http://127.0.0.1:18080) or check [API health](http://127.0.0.1:18080/api/health). If the connection stops after a restart or rollout, run the port-forward command again. Press Ctrl+C to close it.
+Check that the frontend and backend pods are ready and that `frontend-web` has an external address and lists port 3000. If the service is missing, check that the pipeline deployed the latest [Kubernetes manifest](kubernetes/app.yaml).
 
-The deployment runs a database initialization job. To create the first administrator, run this in a second terminal.
+The `frontend` and `backend` services remain internal ClusterIP services. The [monitoring script](devsecops/monitoring.sh) checks `frontend:8080` through the Kubernetes API. The agent needs `get` access to `services/proxy` in the `ecocollect` namespace.
+
+After the database initialization job completes, run this command to create the first administrator.
 
 ```powershell
 kubectl --context docker-desktop -n ecocollect exec -it deployment/backend -- python -m flask --app app create-admin
