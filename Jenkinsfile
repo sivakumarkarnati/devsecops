@@ -126,6 +126,26 @@ pipeline {
                 }
             }
         }
+
+        success {
+            script {
+                currentBuild.description = '''
+                    Deployment Successful |
+                    <a href="http://127.0.0.1:3000">
+                        Open EcoCollect Application
+                    </a>
+                '''
+            }
+
+            echo 'Application URL: http://127.0.0.1:3000'
+        }
+
+        failure {
+            script {
+                currentBuild.description =
+                    'Pipeline failed. Check EcoCollect Pipeline Report.'
+            }
+        }
     }
 }
 
